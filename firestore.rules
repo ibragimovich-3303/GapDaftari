@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email.matches('[0-9]{9,15}@tel[.]gap-daftari[.]firebaseapp[.]com');
+    }
+    function me() { return request.auth.token.email; }
+    function gap(gid) { return get(/databases/$(database)/documents/gaps/$(gid)).data; }
+    function gapAfter(gid) { return getAfter(/databases/$(database)/documents/gaps/$(gid)).data; }
+
+    function validGap(d) {
+      return d.keys().hasOnly(['name', 'amount', 'period', 'start', 'self', 'owner', 'people', 'uids', 'members', 'order', 'round', 'paid', 'code'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.amount is int && d.amount > 0 && d.amount <= 1000000000000
+        && d.period in ['oy', 'ikki', 'hafta']
+        && d.start is string && d.start.size() == 10
+        && d.self is bool
+        && d.people is list && d.people.size() <= 31
+        && d.uids is map && d.paid is map
+        && d.members is list && d.members.size() >= 2 && d.members.size() <= 30
+        && d.order is list && d.order.size() == d.members.size()
+        && d.round is int && d.round >= 0 && d.round <= d.members.size()
+        && d.code is string && d.code.size() == 16;
+    }
+
+    // Boshliq odamni faqat o'zi so'rov yuborgan bo'lsa qo'sha oladi.
+    function onlyAskedPeople(gid, before, after) {
+      let added = after.toSet().difference(before.toSet());
+      let last = after[after.size() - 1];
+      return added.size() == 0
+        || (added.size() == 1 && added.hasAny([last])
+            && exists(/databases/$(database)/documents/gaps/$(gid)/joins/$(last)));
+    }
+
+    match /gaps/{gid} {
+      allow read: if signedIn() && me() in resource.data.people;
+      allow create: if signedIn()
+        && validGap(request.resource.data)
+        && request.resource.data.owner == me()
+        && request.resource.data.people == [me()];
+      allow update: if signedIn()
+        && resource.data.owner == me()
+        && validGap(request.resource.data)
+        && request.resource.data.owner == me()
+        && me() in request.resource.data.people
+        && onlyAskedPeople(gid, resource.data.people, request.resource.data.people);
+      allow delete: if signedIn() && resource.data.owner == me();
+
+      // A'zoning "men berdim" belgisi. Pulni faqat boshliq tasdiqlaydi.
+      match /claims/{cid} {
+        function validClaim(d) {
+          return d.keys().hasOnly(['r', 'm', 'h', 'd', 'u'])
+            && d.r is int && d.r >= 0 && d.r < 30
+            && d.m is string && d.m.size() <= 20
+            && d.h in ['naqd', 'karta']
+            && d.d is string && d.d.size() == 10
+            && d.u is string
+            && cid == string(d.r) + '_' + d.m;
+        }
+        allow read: if signedIn() && me() in gap(gid).people;
+        allow create, update: if signedIn()
+          && validClaim(request.resource.data)
+          && (gap(gid).owner == me()
+              || (request.resource.data.u == me()
+                  && gap(gid).uids.get(me(), '') == request.resource.data.m
+                  && request.resource.data.r <= gap(gid).round));
+        allow delete: if signedIn() && (gap(gid).owner == me() || resource.data.u == me());
+      }
+
+      // Havola orqali kelgan odamning qo'shilish so'rovi.
+      match /joins/{who} {
+        allow get: if signedIn() && (who == me() || gap(gid).owner == me());
+        allow list: if signedIn() && gap(gid).owner == me();
+        allow create, update: if signedIn() && who == me()
+          && request.resource.data.keys().hasOnly(['code', 'm', 'name'])
+          && request.resource.data.code == gap(gid).code
+          && request.resource.data.m is string && request.resource.data.m.size() <= 20
+          && request.resource.data.name is string && request.resource.data.name.size() <= 30;
+        allow delete: if signedIn() && (who == me() || gap(gid).owner == me());
+      }
+    }
+
+    // Taklif: kodni bilgan odam gap nomi va ismlarni ko'radi. Ro'yxatini hech kim ololmaydi.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create, update: if signedIn()
+        && (resource == null || resource.data.gid == request.resource.data.gid)
+        && request.resource.data.keys().hasOnly(['gid', 'owner', 'name', 'amount', 'period', 'members'])
+        && request.resource.data.owner == me()
+        && gapAfter(request.resource.data.gid).owner == me()
+        && gapAfter(request.resource.data.gid).code == code;
+      allow delete: if signedIn() && resource.data.owner == me();
+    }
+  }
+}
