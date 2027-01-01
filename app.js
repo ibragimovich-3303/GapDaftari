@@ -90,8 +90,6 @@ const settle = (g, i, id, a, h, d) => { (g.paid[i] ||= {})[id] = { d: d || iso(t
 const raw = c => c ? [{ r: c.r, m: c.m, h: c.h, d: c.d, u: c.u }] : [];
 const toast = (msg, can) => { const t = $('#toast'); t.firstElementChild.textContent = msg; t.lastElementChild.hidden = !can; t.hidden = false; clearTimeout(timer); timer = setTimeout(() => { t.hidden = true; undo = null; }, 6500); };
 
-// Ikki kishining navbatini almashtiradi, o'sha navbatlardagi to'lov yozuvi ham joyini topadi
-const swapTurn = (g, i, j) => { const o = g.order, a = o[i], b = o[j]; o[i] = b; o[j] = a; if (!g.self) for (const [r, was, now] of [[i, a, b], [j, b, a]]) { const c = g.paid[r]; if (!c) continue; if (c[now]) c[was] = c[now]; delete c[now]; } };
 
 // Chek: i-safar kimga chiqqanini belgilaydi yoki o'zgartiradi
 const setWin = (g, i, id) => {
@@ -131,9 +129,9 @@ const views = {
       + (ds.length ? `<section class="debt"><p>Oldingi navbatlardan qarz</p><ul>${ds.map(({ i, id, q }) => `<li><div class="row"><span><strong>${esc(who(g, id))}</strong><span class="mut">${fmt(due(g, i))}, ${som(q)} so‘m</span></span><button class="sec" data-a="debt" data-i="${i}|${id}">Berdi</button><button class="more" data-a="part" data-i="${i}|${id}" aria-label="${esc(who(g, id))}: bo‘lib berish">⋯</button></div></li>`).join('')}</ul></section>` : '');
     if (over(g)) return head + `<h2>Gap tugadi</h2><p class="mut">Hamma navbatini oldi. Shu odamlar bilan yana boshlash mumkin.</p><div class="act"><button class="pri" data-a="again">Yangi davra boshlash</button><button class="sec" data-a="report">Guruhga hisobot</button></div>`;
     const i = g.round, l = left(g, i), alone = g.people.length < 2;
-    const began = g.round === 0 && due(g, 1) <= today();
+    const began = g.round === 0 && due(g, 0) < today();
     const kn = known(g, i), card = !g.chek ? '' : kn ? `<section class="debt" style="padding-bottom:14px"><div class="row" style="padding:0"><span><span class="mut">${per(g, i)} cheki chiqdi</span><strong style="font-size:20px">${esc(who(g, g.order[i]))}</strong></span><button class="sec" data-a="win" data-i="${i}">O‘zgartirish</button></div></section>` : `<section class="debt ask"><p>${per(g, i)} cheki kimga chiqdi?</p><p class="mut" style="font-weight:400;margin:4px 0 12px">Chek tortilgach, shu yerda o‘zingiz belgilang.</p><div class="act" style="margin:0 0 12px"><button class="sec yes" data-a="win" data-i="${i}">Belgilash</button></div></section>`;
-    return head + card + (began ? `<section class="debt ask"><p>Bu gap oldin boshlanganmi?</p><p class="mut" style="font-weight:400;margin:4px 0 12px">Oldingi oylarda kim olganini belgilang, hisob to‘g‘ri oydan davom etadi.</p><div class="act" style="margin:0 0 12px"><button class="sec yes" data-a="past">O‘tgan oylarni qo‘shish</button></div></section>` : '') + (alone ? `<section class="debt"><p>A’zolarni chaqiring</p><p class="mut" style="font-weight:400;margin:4px 0 12px">Havolani Telegram guruhiga tashlang. Har kim o‘z navbati va to‘lovini ko‘radi.</p><div class="act" style="margin:0 0 12px"><button class="pri" data-a="invite">Taklif havolasi</button></div></section>` : '')
+    return head + wrongCard(g) + card + (began ? `<section class="debt ask"><p>Bu gap oldin boshlanganmi?</p><p class="mut" style="font-weight:400;margin:4px 0 12px">Oldingi oylarda kim olganini belgilang, hisob to‘g‘ri oydan davom etadi.</p><div class="act" style="margin:0 0 12px"><button class="sec yes" data-a="past">O‘tgan oylarni qo‘shish</button></div></section>` : '') + (alone ? `<section class="debt"><p>A’zolarni chaqiring</p><p class="mut" style="font-weight:400;margin:4px 0 12px">Havolani Telegram guruhiga tashlang. Har kim o‘z navbati va to‘lovini ko‘radi.</p><div class="act" style="margin:0 0 12px"><button class="pri" data-a="invite">Taklif havolasi</button></div></section>` : '')
       + `<div class="hd"><h2>${l.length ? l.length + ' kishi qoldi' : 'Hamma berdi'}</h2>${l.length ? '<button class="sec" data-a="remind">Eslatma</button>' : ''}</div>
     <ul>${payers(g, i).map(id => { const p = g.paid[i]?.[id], ok = has(g, i, id); return `<li class="pair"><button class="row" data-a="pay" data-i="${id}" data-k="p${id}" aria-pressed="${ok ? true : p ? 'mixed' : false}"><span class="box" style="flex:none">${CHECK}</span><span style="flex:1"><strong>${esc(who(g, id))}${id === me ? ' (siz)' : ''}</strong></span><span class="mut">${ok ? pays(p) : claim(g, i, id) ? 'tasdiq kutyapti' : p ? som(rest(g, i, id)) + ' qoldi' : som(g.amount) + ' so‘m'}</span></button><button class="more" data-a="part" data-i="${i}|${id}" aria-label="${esc(who(g, id))}: summa va usul">⋯</button></li>`; }).join('')}</ul>
     <div class="act">${kn ? `<button class="pri" data-a="hand">Pul topshirildi: ${esc(who(g, g.order[i]))}</button>` : `<button class="pri" data-a="win" data-i="${i}">Kimga chiqqanini belgilash</button>`}<button class="sec" data-a="report">Guruhga hisobot</button></div>
@@ -155,7 +153,7 @@ const views = {
   chek(g) {
     const b = boss(g), n = Math.min(g.round, g.order.length), end = over(g), kn = !end && known(g, n), done = g.order.slice(0, n + (kn ? 1 : 0)), wait = seq(g).filter(id => !done.includes(id)), me = mine(g);
     const row = i => { const k = known(g, i); return `<li><div class="row"><div class="date" style="width:104px">${per(g, i)}</div><span><strong>${k ? esc(who(g, g.order[i])) + (g.order[i] === me ? ' (siz)' : '') : 'Hali noma’lum'}</strong><span class="mut">${i < g.round ? 'olgan' : k ? 'chiqdi, pul yig‘ilyapti' : fmt(due(g, i)) + ' kuni'}</span></span>${b ? `<button class="sec ${k ? '' : 'yes'}" data-a="win" data-i="${i}">${k ? 'O‘zgartirish' : 'Belgilash'}</button>` : ''}</div></li>`; };
-    return `<div class="hd"><h2>Kimga chiqdi</h2></div><p class="mut">Har safar chek tortiladi. ${b ? 'Kimga chiqqanini o‘zingiz belgilaysiz.' : 'Kimga chiqqanini boshliq belgilaydi.'}</p><ul>${[...Array(end ? n : n + 1).keys()].reverse().map(row).join('')}</ul>
+    return wrongCard(g) + `<div class="hd"><h2>Kimga chiqdi</h2></div><p class="mut">Har safar chek tortiladi. ${b ? 'Kimga chiqqanini o‘zingiz belgilaysiz.' : 'Kimga chiqqanini boshliq belgilaydi.'}</p><ul>${[...Array(end ? n : n + 1).keys()].reverse().map(row).join('')}</ul>
     ${wait.length ? `<h2 style="margin-top:26px;font-size:19px">Hali olmaganlar: ${wait.length} kishi</h2><div class="chips">${wait.map(id => `<span><b>№${numOf(g, id)}</b>${esc(who(g, id))}</span>`).join('')}</div>` : ''}${b && !end ? '<div class="act"><button class="sec" data-a="past">O‘tgan oylarni qo‘shish yoki tuzatish</button></div>' : ''}`;
   },
   turn(g) {
@@ -167,7 +165,7 @@ const views = {
   rep(g) {
     const n = Math.min(g.round, g.order.length), b = boss(g), past = [...Array(n).keys()].reverse(), card = i => `<div><span>${per(g, i)}${rel(g, i) ? ', ' + rel(g, i) : ''}</span><b>${esc(who(g, g.order[i]))}</b><span>${som(got(g, i))} so‘m oldi</span></div>`;
     const row = i => { const l = left(g, i).length, now = i === g.round; return `<li><button class="row" data-a="month" data-i="${i}"><div class="date" style="width:104px">${per(g, i)}</div><span><strong>${known(g, i) ? esc(who(g, g.order[i])) : 'Hali noma’lum'}</strong><span class="mut">${som(got(g, i))} so‘m${now ? ' yig‘ildi' : l ? `, <b style="color:var(--link)">${l} kishi qarzdor</b>` : ', hamma berdi'}</span></span><span class="tag ${now ? 'now' : ''}">${now ? 'hozir' : 'olgan'}</span></button></li>`; };
-    return `<div class="hd"><h2>${g.period === 'oy' ? 'Oylik hisobot' : 'Navbatlar hisoboti'}</h2></div>` + (n ? `<div class="last">${card(n - 1)}${n > 1 ? card(n - 2) : ''}</div><p>${n} kishi oldi, ${g.order.length - n} kishi qoldi. Jami ${som(past.reduce((t, i) => t + got(g, i), 0))} so‘m tarqatildi.</p>` : '<p class="mut">Hali hech kim navbat olmagan.</p>')
+    return wrongCard(g) + `<div class="hd"><h2>${g.period === 'oy' ? 'Oylik hisobot' : 'Navbatlar hisoboti'}</h2></div>` + (n ? `<div class="last">${card(n - 1)}${n > 1 ? card(n - 2) : ''}</div><p>${n} kishi oldi, ${g.order.length - n} kishi qoldi. Jami ${som(past.reduce((t, i) => t + got(g, i), 0))} so‘m tarqatildi.</p>` : '<p class="mut">Hali hech kim navbat olmagan.</p>')
       + `<ul style="margin-top:8px">${over(g) ? '' : row(n)}${past.map(row).join('')}</ul><p class="mut" style="margin-top:10px">Oyni bossangiz, kim qachon bergani ochiladi.</p><div class="act">${n ? '<button class="pri" data-a="repall">To‘liq hisobotni yuborish</button>' : ''}${b && !over(g) ? `<button class="sec" data-a="past">O‘tgan oylarni qo‘shish yoki tuzatish</button>` : ''}</div>`;
   },
   mem(g) {
@@ -216,18 +214,23 @@ const report = g => {
 };
 const repMonth = (g, i) => { const ok = payers(g, i).filter(id => has(g, i, id)), l = left(g, i), t = [`«${g.name}», ${per(g, i)} hisoboti`, i < g.round ? `Oldi: ${who(g, g.order[i])}, ${fmt(due(g, i))}` : turnLine(g, i), `Yig‘ildi: ${som(got(g, i))} / ${som(payers(g, i).length * g.amount)} so‘m`]; if (ok.length) t.push(`Berdi: ${ok.map(id => who(g, id)).join(', ')}`); if (l.length) t.push(`${i < g.round ? 'Qarzdor' : 'Qoldi'}: ${l.map(id => owe(g, i, id)).join(', ')}`); return t.join('\n'); };
 const repAll = g => { const n = Math.min(g.round, g.order.length), next = g.order.slice(n + 1), d = debts(g), t = [`«${g.name}» to‘liq hisoboti, ${fmt(today())}`, '']; for (let i = 0; i < n; i++) t.push(`${per(g, i)}: ${who(g, g.order[i])} oldi, ${som(got(g, i))} so‘m`); t.push('', `Olganlar: ${n} kishi, qolganlar: ${g.order.length - n} kishi`); if (!over(g)) t.push(g.chek ? turnLine(g, n) : `Hozirgi navbat: ${who(g, g.order[n])}, ${fmt(due(g, n))}`); if (g.chek) { const w = seq(g).filter(id => !g.order.slice(0, n + (known(g, n) ? 1 : 0)).includes(id)); if (w.length && !over(g)) t.push(`Hali olmaganlar: ${w.map(id => who(g, id)).join(', ')}`); } else if (next.length) t.push(`Keyingilar: ${next.map((id, k) => `${who(g, id)} (${per(g, n + 1 + k)})`).join(', ')}`); if (d.length) t.push(`Qarzlar: ${d.map(x => `${who(g, x.id)} ${som(x.q)} so‘m (${per(g, x.i)})`).join(', ')}`); return t.join('\n'); };
-// O'tgan oylar oynasi. P.who: qaysi oyda kim olgani, eng eskisidan boshlab.
-// Odatda yangi oy boshiga qo'shiladi va hozirgi oy joyida qoladi. Hozirgi sana eskirgan bo'lsa (P.fwd), oxiriga qo'shiladi.
+// O'tgan oylar oynasi. P.rows eng eski oydan boshlab: id - kim olgan, q - eski ro'yxatdagi o'rni (yangi qator bo'lsa null).
+// Qoida: hali kelmagan oy o'tgan deb qo'shilmaydi.
 let P = null;
 const back = (g, k) => iso(g.period === 'oy' ? addM(day(g.start), -k) : addD(day(g.start), -k * (g.period === 'hafta' ? 7 : 14)));
-const pastAdd = g => { const i = P.who.length, old = P.fwd && i === g.round && known(g, i) && g.chek ? g.order[i] : '', next = g.chek ? old : g.order.find(id => !P.who.includes(id)) || ''; P.fwd ? P.who.push(next) : P.who.unshift(''); if (!P.fwd && !g.chek) P.who = [...g.order.slice(0, i + 1)]; };
-const pastMove = g => { if (!P.fwd && !P.moved) P.start = back(g, P.who.length - g.round); };
+// Avvalgi versiyada kelmagan oylar "o'tgan" bo'lib yozilib qolgan qatorlar
+const wrongRows = g => { const t = today(), f = []; for (let q = 0; q < Math.min(g.round, g.order.length); q++) if (due(g, q) > t) f.push(q); return f.filter(q => f.length > 1 || Object.values(g.paid[q] || {}).some(p => p.h === '')); };
+const wrongCard = g => boss(g) && wrongRows(g).length ? `<section class="debt ask"><p>Kelmagan oylar o‘tgan deb yozilib qolgan</p><p class="mut" style="font-weight:400;margin:4px 0 12px">${wrongRows(g).map(q => per(g, q)).join(', ')} hali kelmagan. Bosing, to‘g‘ri oylarga ko‘chiramiz.</p><div class="act" style="margin:0 0 12px"><button class="sec yes" data-a="past">To‘g‘rilash</button></div></section>` : '';
+const pv = () => ({ ...G(), start: P.start });
 const pastRows = () => {
-  const g = G(), okd = okDay(P.start), v = { ...g, start: P.start }, k = P.who.length, nm = i => okd ? per(v, i) : i + 1 + '-oy', full = k >= g.order.length - 1;
-  const more = full ? '' : `<button type="button" class="sec yes" data-a="pmore" style="width:100%;margin-top:10px">+ ${P.fwd ? nm(k) : okd ? per({ ...v, start: back(v, 1) }, 0) : 'yana bittasini'}${g.period === 'oy' ? ' oyini' : ' kunini'} ham qo‘shish</button>`;
-  const rows = P.who.map((id, i) => `<div class="prow"><b>${nm(i)}</b><select id="h-p${i}" data-p="${i}" aria-label="${nm(i)}: kim olgan"><option value="">Kim olgan?</option>${seq(g).map(m => `<option value="${m}" ${m === id ? 'selected' : ''}>${g.chek ? numOf(g, m) + '. ' : ''}${esc(who(g, m))}</option>`).join('')}</select>${k > 1 && i === (P.fwd ? k - 1 : 0) ? `<button type="button" class="more" data-a="pless" aria-label="${nm(i)}ni olib tashlash">×</button>` : ''}</div>`).join('');
-  $('#prows').innerHTML = P.fwd ? rows + more : more + rows; $('#h-start').value = P.start;
-  $('#hsum').textContent = okd ? `${k} kishi olgan, ${g.order.length - k} kishi qoldi. Hozirgi oy: ${nm(k)}.` : 'Birinchi kunni tanlang.';
+  const g = G(), okd = okDay(P.start), v = pv(), k = P.rows.length, room = k < g.order.length - 1, nm = i => okd ? per(v, i) : i + 1 + '-oy', w = g.period === 'oy' ? ' oyini' : ' kunini';
+  const btn = (a, t) => `<button type="button" class="sec yes" data-a="${a}" style="width:100%;margin-top:10px">+ ${t}${w} qo‘shish</button>`;
+  const x = (a, i) => `<button type="button" class="more" data-a="${a}" aria-label="${nm(i)}: olib tashlash">×</button>`;
+  $('#prows').innerHTML = (room && okd ? btn('pold', per({ ...v, start: back(v, 1) }, 0)) : '')
+    + P.rows.map((o, i) => `<div class="prow"><b>${nm(i)}</b><select id="h-p${i}" data-p="${i}" aria-label="${nm(i)}: kim olgan"><option value="">Kim olgan?</option>${seq(g).map(m => `<option value="${m}" ${m === o.id ? 'selected' : ''}>${g.chek ? numOf(g, m) + '. ' : ''}${esc(who(g, m))}</option>`).join('')}</select>${i === k - 1 ? x('plast', i) : i === 0 ? x('pfirst', i) : ''}</div>`).join('')
+    + (room && okd && due(v, k) <= today() ? btn('pnew', nm(k)) : '');
+  $('#h-start').value = P.start;
+  $('#hsum').textContent = okd ? `${k} kishi olgan, ${g.order.length - k} kishi qoldi. Hozirgi oy: ${nm(k)}, ${fmt(due(v, k))}.` : 'Birinchi kunni tanlang.';
 };
 const two = v => { const [i, id] = v.split('|'); return [+i, id]; };
 let D = null; // yangi gap qoralamasi, sahifa yangilansa ham saqlanadi
@@ -276,14 +279,18 @@ const act = {
   repm(i) { const g = G(); share(`${per(g, +i)} hisoboti`, 'Telegram guruhiga yuboring.', link(g), repMonth(g, +i)); },
   repall() { const g = G(); share('To‘liq hisobot', 'Telegram guruhiga yuboring.', link(g), repAll(g)); },
   past() {
-    const g = G(), n = g.order.length, t = today(), r0 = g.round, fwd = r0 ? due(g, r0 + 1) <= t : due(g, 0) < t;
-    P = { fwd, start: g.start, who: g.order.slice(0, r0), moved: false };
-    const k = fwd ? Math.min(n - 1, g.order.filter((_, i) => due(g, i) < t).length) : Math.max(1, r0);
-    while (P.who.length < k) pastAdd(g); pastMove(g);
-    open(`<form id="hf" novalidate><h2>O‘tgan oylar</h2><p class="mut">Har bir o‘tgan oyda kim olganini tanlang. Oylar ko‘p bo‘lsa, sariq tugma bilan qo‘shing.</p><div id="prows" style="margin-top:12px"></div><p class="sum" id="hsum"></p><label class="chk"><input id="h-all" type="checkbox" checked>Qo‘shilgan oylarda hamma pulini bergan</label><label style="margin-top:4px">Eng birinchi kun<input id="h-start" type="date" value="${P.start}"></label><p class="err" id="herr" role="alert"></p><div class="act"><button class="pri">Saqlash</button>${X}</div></form>`); pastRows();
+    const g = G(), n = g.order.length, t = today(), r0 = Math.min(g.round, n), bad = wrongRows(g), old = [...Array(r0).keys()], good = old.filter(q => !bad.includes(q)), row = q => ({ id: g.order[q], q });
+    P = { start: g.start, rows: old.map(row) };
+    if (bad.length && good.length) { P.rows = [...bad, ...good].map(row); P.start = back(g, bad.length); }
+    else if (bad.length) { let m = 1; while (due({ ...g, start: back(g, m) }, r0 - 1) > t) m++; P.start = back(g, m); }
+    else if (!r0 && due(g, 0) <= t) for (let i = 0; i < n - 1 && due(g, i) <= t; i++) P.rows.push({ id: g.chek ? i === 0 && g.won ? g.order[0] : '' : g.order[i], q: i === 0 ? 0 : null });
+    else if (!r0) { let m = 1; while (due({ ...g, start: back(g, m) }, 0) > t) m++; P.start = back(g, m); P.rows = [{ id: '', q: null }]; }
+    open(`<form id="hf" novalidate><h2>O‘tgan oylar</h2><p class="mut">${bad.length ? 'Oylar to‘g‘rilandi. Har bir oy yonida to‘g‘ri odam turganini tekshiring.' : 'Har bir o‘tgan oyda kim olganini tanlang. Oldingi oylarni sariq tugma bilan qo‘shing.'}</p><div id="prows" style="margin-top:12px"></div><p class="sum" id="hsum"></p><label class="chk"><input id="h-all" type="checkbox" checked>Qo‘shilgan oylarda hamma pulini bergan</label><label style="margin-top:4px">Eng birinchi kun<input id="h-start" type="date" value="${P.start}"></label><p class="err" id="herr" role="alert"></p><div class="act"><button class="pri">Saqlash</button>${X}</div></form>`); pastRows();
   },
-  pmore() { const g = G(); pastAdd(g); pastMove(g); pastRows(); },
-  pless() { const g = G(); P.fwd ? P.who.pop() : P.who.shift(); pastMove(g); pastRows(); },
+  pold() { P.start = back(pv(), 1); P.rows.unshift({ id: '', q: null }); pastRows(); },
+  pnew() { const g = G(), k = P.rows.length, same = iso(due(pv(), k)) === iso(due(g, g.round)) && !P.rows.some(o => o.q === g.round); P.rows.push({ id: same && known(g, g.round) ? g.order[g.round] : '', q: same ? g.round : null }); pastRows(); },
+  pfirst() { P.start = back(pv(), -1); P.rows.shift(); pastRows(); },
+  plast() { P.rows.pop(); pastRows(); },
   invite() { const g = G(), u = link(g); open(`<h2>A’zolarni chaqirish</h2><p>Bu havolani faqat gap a’zolariga yuboring. Kirgan odamni baribir o‘zingiz tasdiqlaysiz.</p><input id="ilink" aria-label="Taklif havolasi" readonly value="${esc(u)}"><div class="act"><a class="pri" href="${esc(tg(u, `«${g.name}» gapimiz hisobi endi shu yerda. Havolani oching, ro‘yxatdan o‘ting va ismingizni tanlang.`))}" target="_blank" rel="noopener">Telegramda yuborish</a><button class="sec" data-a="copy">Nusxa olish</button><button class="sec" data-a="rotate">Eskisini bekor qilib, yangi havola olish</button>${X}</div>`); },
   rotate() { const g = G(), code = rnd(16); store.saveGap(g.id, { code }, { oldCode: g.code, invite: { code, data: inviteOf(g) } }).then(() => { act.invite(); toast('Yangi havola tayyor, eskisi ishlamaydi'); }).catch(oops); },
   join(id) { const g = G(), j = joins.find(x => x.id === id); if (!j) return; change(`${who(g, j.m)} qo‘shildi`, x => { for (const u in x.uids) if (x.uids[u] === j.m) { delete x.uids[u]; if (u !== x.owner) x.people = x.people.filter(p => p !== u); } x.people = [...x.people.filter(p => p !== id), id]; x.uids[id] = j.m; }, { join: id }, false); },
@@ -321,8 +328,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 document.addEventListener('change', e => {
   const t = e.target; if (!P || !t.closest('#hf')) return;
   $('#herr').textContent = '';
-  if (t.id === 'h-start') { P.start = t.value; P.moved = true; }
-  else if (t.dataset.p) { const i = +t.dataset.p, j = t.value ? P.who.indexOf(t.value) : -1; if (j >= 0) P.who[j] = P.who[i]; P.who[i] = t.value; }
+  if (t.id === 'h-start') P.start = t.value;
+  else if (t.dataset.p) { const i = +t.dataset.p, j = t.value ? P.rows.findIndex(o => o.id === t.value) : -1; if (j >= 0) P.rows[j].id = P.rows[i].id; P.rows[i].id = t.value; }
   pastRows();
 });
 document.addEventListener('input', e => {
@@ -354,22 +361,24 @@ const forms = {
     catch (e) { console.error(e); b.disabled = false; $('#nerr').textContent = e?.code === 'permission-denied' ? 'Baza ruxsat bermadi. Firestore qoidalari qo‘yilganini tekshiring.' : 'Saqlanmadi. Internetni tekshirib, qayta urining.'; }
   },
   hf() {
-    const g = G(), k = P.who.length, r0 = g.round, d = P.fwd ? 0 : k - r0, all = $('#h-all').checked, hole = P.who.findIndex(x => !x);
-    if (!okDay(P.start)) { $('#herr').textContent = 'Birinchi kunni tanlang.'; return; }
-    if (hole >= 0) { $('#herr').textContent = `${per({ ...g, start: P.start }, hole)}: kim olganini tanlang.`; $('#h-p' + hole).focus(); return; }
-    const mv = d ? (claims[g.id] || []).flatMap(raw) : [];
+    const g = G(), rows = P.rows, k = rows.length, r0 = g.round, v = pv(), all = $('#h-all').checked, hole = rows.findIndex(o => !o.id), say = m => { $('#herr').textContent = m; };
+    if (!okDay(P.start)) return say('Birinchi kunni tanlang.');
+    if (hole >= 0) { say(`${per(v, hole)}: kim olganini tanlang.`); $('#h-p' + hole).focus(); return; }
+    const z = rows[k - 1]; if (k && due(v, k - 1) > today() && !(z.q !== null && iso(due(g, z.q)) === iso(due(v, k - 1)))) return say(`${per(v, k - 1)} hali kelmagan. Eng birinchi kunni tekshiring.`);
+    const to = {}; rows.forEach((o, i) => { if (o.q !== null) to[o.q] = i; }); if (!(r0 in to)) to[r0] = k; // eski o'rin -> yangi o'rin
+    const mv = (claims[g.id] || []).filter(c => to[c.r] !== c.r).flatMap(raw);
     shut(); change('O‘tgan oylar saqlandi', x => {
-      const was = x.order, w = x.chek && x.won ? was[r0] : '', paid = {};
-      for (const [q, c] of Object.entries(x.paid)) if (+q + d >= 0) paid[+q + d] = c; // yozuvlar o'z oyi bilan suriladi
-      x.paid = paid; x.start = P.start; x.round = k; x.won = !!w && !P.who.includes(w);
-      x.order = [...P.who, ...(x.won ? [w] : []), ...was.filter(id => !P.who.includes(id) && !(x.won && id === w))];
-      for (let i = 0; i < k; i++) {
-        const b = x.order[i], a = i - d >= 0 && i - d < r0 ? was[i - d] : '', c = paid[i];
-        if (!x.self && c) { if (a && a !== b && c[b]) c[a] = c[b]; delete c[b]; }
-        if (!a && all) payers(x, i).forEach(id => { if (!has(x, i, id)) (paid[i] ||= {})[id] = { d: iso(due(x, i)), a: x.amount, h: '' }; });
-      }
+      const was = x.order, ids = rows.map(o => o.id), w = x.chek && x.won ? was[r0] : '', paid = {};
+      for (const [q, c] of Object.entries(x.paid)) if (q in to) paid[to[q]] = c;
+      x.paid = paid; x.start = P.start; x.round = k; x.won = !!w && !ids.includes(w) && to[r0] === k;
+      x.order = [...ids, ...(x.won ? [w] : []), ...was.filter(id => !ids.includes(id) && !(x.won && id === w))];
+      rows.forEach((o, i) => {
+        const past = o.q !== null && o.q < r0, a = past ? was[o.q] : '', c = paid[i], d = iso(due(x, i));
+        if (c) { if (!x.self) { if (a && a !== o.id && c[o.id]) c[a] = c[o.id]; delete c[o.id]; } for (const p of Object.values(c)) if (p.h === '') p.d = d; }
+        if (!past && all) payers(x, i).forEach(id => { if (!has(x, i, id)) (paid[i] ||= {})[id] = { d, a: x.amount, h: '' }; });
+      });
       if (!x.self && known(x, k) && paid[k]) delete paid[k][x.order[k]];
-    }, { drop: mv, put: mv.map(c => ({ ...c, r: c.r + d })).filter(c => c.r >= 0 && c.r < 30) }); tab = 'rep'; draw(); $('.app').scrollTo({ top: 0 });
+    }, { drop: mv, put: mv.filter(c => c.r in to).map(c => ({ ...c, r: to[c.r] })) }); tab = 'rep'; draw(); $('.app').scrollTo({ top: 0 });
   },
   pf(f) { const [i, id] = two(f.dataset.i), a = num($('#p-sum').value), g = G(), h = $('[name=ph]:checked').value; if (!a || a > g.amount) { $('#perr').textContent = a ? `Ko‘pi bilan ${som(g.amount)} so‘m bo‘ladi.` : 'Summani yozing.'; return; } shut(); change(`${who(g, id)}: ${som(a)} so‘m yozildi`, x => settle(x, i, id, a, h), { drop: raw(claim(g, i, id)) }); },
   sf() { const n = $('#g-name').value.trim(), A = $('#g-amount'), a = A ? num(A.value) : 1, d = A ? $('#g-start').value : ''; if (!n || !a || a > 1e12 || A && !okDay(d)) { $('#serr').textContent = 'Hamma joyini to‘g‘ri to‘ldiring.'; return; } shut(); const c = $('#g-mode').value === 'chek'; change('Sozlamalar saqlandi', x => { x.name = n; if (x.chek !== c) { x.chek = c; x.won = false; } if (A) { x.amount = a; x.start = d; } }); },
