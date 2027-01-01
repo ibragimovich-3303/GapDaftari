@@ -14,7 +14,7 @@ timeout 180 adb wait-for-device || { echo "emulator ulanmadi"; exit 1; }
 for i in $(seq 120); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
 [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ] || { echo "telefon yonmadi"; exit 1; }
 set -x; adb root; sleep 3; adb wait-for-device
-adb shell settings put global window_animation_scale 0; adb shell input keyevent 82
+adb shell settings put global window_animation_scale 0; adb shell settings put global hide_error_dialogs 1; adb shell input keyevent 82
 adb install -r "$A" || exit 1
 pip install -q websocket-client --break-system-packages || pip install -q websocket-client
 adb logcat -c

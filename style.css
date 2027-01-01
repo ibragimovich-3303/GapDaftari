@@ -58,7 +58,7 @@ li.pair{display:flex;align-items:center}.pair .row{flex:1}.more{flex:none;width:
 .mv{display:flex;flex:none}.mv button{width:44px;padding:0;font-size:20px;color:var(--link)}.mv button:disabled{opacity:.25}
 .act{margin-top:20px;display:grid;gap:10px}
 .note{margin-top:18px}
-nav{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
 nav button{display:grid;justify-items:center;gap:1px;font-size:14px;font-weight:600;color:var(--mut);padding:5px}
 nav svg{width:24px;height:24px}
 nav [aria-current=page]{color:var(--link)}
@@ -97,3 +97,5 @@ button[disabled]{opacity:.55}
 /* xabar pastdagi tugmalarni to'sib qo'ymasin */
 #toast{pointer-events:none}#toast button{pointer-events:auto}
 main{padding-bottom:84px}
+.prow{display:flex;align-items:center;gap:12px;margin-top:8px}.prow b{width:118px;flex:none;line-height:1.2}.prow select{margin:0;flex:1}
+.last{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}.last div{background:var(--soft);border-radius:16px;padding:14px}.last div:first-child{background:var(--s);color:var(--on)}.last b{display:block;font-size:21px;font-weight:800;line-height:1.15;margin:3px 0;overflow-wrap:anywhere}.last span{font-size:14px}
