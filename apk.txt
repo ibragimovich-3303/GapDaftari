@@ -1,0 +1,11 @@
+package: name='uz.gapdaftari.app.sinov' versionCode='6' versionName='1.0.6' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+application-label:'Gap daftari sinov'
+Signer #1 certificate DN: CN=Gap daftari sinov
+Signer #1 certificate SHA-256 digest: fabe68445e6142546d40047349fec64f0e6719c25560b673f769673be8fc4420
+Signer #1 certificate SHA-1 digest: bcb14372ebcf93edfd47c0bd5ed69e164400055d
+Signer #1 certificate MD5 digest: 0ef0fa284046f35bbe653d0fb709168b
+-rw-r--r-- 1 runner runner 295547 Jan  1 14:26 /tmp/GapDaftari.apk
