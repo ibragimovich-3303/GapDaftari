@@ -47,7 +47,7 @@ def klaviatura():
     J("document.querySelector('[data-i=up]').click();document.querySelector('#a-pass').scrollIntoView({block:'center'});0"); time.sleep(.5); h=J('innerHeight'); r=J("(()=>{const b=document.querySelector('#a-pass').getBoundingClientRect();return [b.left+60,b.top+b.height/2].map(v=>v*devicePixelRatio)})()")
     sh(f'input tap {int(r[0])} {int(r[1])+130}'); time.sleep(3); h2=J('innerHeight'); rasm('2-klaviatura'); ok('klaviatura maydonni to‘smaydi',h2<h,f'{h} -> {h2}'); sh('input keyevent 4'); time.sleep(1)
 def orqaga():
-    J("document.querySelector('[data-i=in]').click();document.querySelector('[data-a=forgot]').click();0"); time.sleep(.5); ok('oyna ochildi',J("document.querySelector('#dlg').open") is True); sh('input keyevent 4'); time.sleep(1.5); ok('Orqaga oynani yopadi',J("document.querySelector('#dlg').open") is False)
+    J("document.activeElement.blur();document.querySelector('[data-i=in]').click();document.querySelector('[data-a=forgot]').click();0"); time.sleep(.5); ok('oyna ochildi',J("document.querySelector('#dlg').open") is True); sh('input keyevent 4'); time.sleep(1.5); ok('Orqaga oynani yopadi',J("document.querySelector('#dlg').open") is False)
     sh('input keyevent 4'); time.sleep(2); ok('Orqaga: ilova yig‘ildi',P not in sh('dumpsys activity activities | grep -m1 topResumedActivity')); och()
 def havola():
     sh(f"am start -W -a android.intent.action.VIEW -d gapdaftari://k/abcdefghjkmnpqrs {P}"); time.sleep(3); ok('taklif havolasi ilovada ochiladi',J("localStorage.getItem('gap-inv')+'|'+document.querySelector('#ahint').textContent.includes('taklif')")=='abcdefghjkmnpqrs|true',J("localStorage.getItem('gap-inv')")); rasm('3-taklif'); J("localStorage.removeItem('gap-inv');0")
