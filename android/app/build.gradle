@@ -1,0 +1,53 @@
+plugins { id 'com.android.application' }
+
+def raqam = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'uz.gapdaftari.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'uz.gapdaftari.app'
+        minSdk 26
+        targetSdk 36
+        versionCode raqam
+        versionName "1.0.${raqam}"
+        manifestPlaceholders = [nomi: 'Gap daftari']
+    }
+
+    signingConfigs {
+        // Faqat sinov uchun, maxfiy emas. Play Market kaliti alohida bo'ladi va bu yerga qo'yilmaydi
+        sinov {
+            storeFile file('sinov.keystore')
+            storePassword 'sinov-kaliti'
+            keyAlias 'sinov'
+            keyPassword 'sinov-kaliti'
+        }
+    }
+
+    buildTypes {
+        release { minifyEnabled false }
+        // Telefonda sinash uchun: Play'dagi ilovadan alohida o'rnatiladi
+        sinov {
+            initWith release
+            applicationIdSuffix '.sinov'
+            signingConfig signingConfigs.sinov
+            manifestPlaceholders = [nomi: 'Gap daftari sinov']
+        }
+        // GitHub'dagi sun'iy telefonda avtomatik tekshirish uchun, hech kimga berilmaydi
+        tekshir {
+            initWith release
+            debuggable true
+            applicationIdSuffix '.tekshir'
+            signingConfig signingConfigs.sinov
+            manifestPlaceholders = [nomi: 'Gap daftari tekshir']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint { checkReleaseBuilds false; abortOnError false }
+}

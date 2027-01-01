@@ -4,6 +4,8 @@ const $ = s => document.querySelector(s);
 const OY = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
 const PER = { oy: 'har oy', ikki: 'har ikki haftada', hafta: 'har hafta' };
 const BOT = 'Daromadim11_bot';
+const T = window.Telefon; // faqat APK ichida bor
+const SITE = T ? 'https://ibragimovich-3303.github.io/GapDaftari/' : location.origin + location.pathname;
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 // ---- yordamchilar
@@ -63,7 +65,7 @@ const busy = (g, i) => Object.keys(g.paid[i] || {}).length + claimsOf(g).filter(
 const firstFree = g => g.round + (busy(g, g.round) ? 1 : 0);
 const fresh = g => g.round === 0 && !busy(g, 0);
 const when = g => { const d = due(g, g.round), n = Math.round((d - today()) / 864e5); return fmt(d) + (n > 0 ? `, ${n} kun qoldi` : n === 0 ? ', bugun' : `, ${-n} kun o‘tdi`); };
-const link = g => location.origin + location.pathname + '#k=' + g.code;
+const link = g => SITE + '#k=' + g.code;
 const tg = (url, text) => 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
 
 // ---- yozish (faqat boshliq)
@@ -97,6 +99,7 @@ const ring = g => {
 };
 
 // ---- sahifalar
+const bellCard = () => T && !T.eslatmaBor() && !mem.get('gap-bell') ? `<section class="debt ask"><p>Gap kunini eslatib turaymi?</p><p class="mut" style="font-weight:400;margin:4px 0 12px">To‘lov kunidan bir kun oldin va o‘sha kuni telefoningizga xabar chiqadi.</p><div class="two" style="margin-bottom:12px"><button class="sec" data-a="nobell">Kerak emas</button><button class="sec yes" data-a="bell">Ha</button></div></section>` : '';
 const waitCards = () => waits.length ? `<section class="debt ask"><p>Javob kutilyapti</p><ul>${waits.map(w => `<li><div class="row"><span><strong>${esc(w.name)}</strong><span class="mut">Boshliq ruxsat bersa, gap shu yerda ochiladi</span></span><button class="sec" data-a="unwait" data-i="${w.gid}">Bekor qilish</button></div></li>`).join('')}</ul></section>` : '';
 const joinCards = g => joins.length && boss(g) ? `<section class="debt ask"><p>Gapga qo‘shilmoqchi</p><ul>${joins.map(j => { const t = g.members.some(m => m.id === j.m), taken = Object.values(g.uids).includes(j.m); return `<li><div class="row"><span><strong>${esc(j.name || 'Ismsiz')}</strong><span class="mut">${esc(phoneOf(j.id))}<br>${t ? `“${esc(who(g, j.m))}” men deyapti${taken ? '. Diqqat: bu ism boshqa odamga ulangan' : ''}` : 'Tanlagan ismi ro‘yxatda yo‘q'}</span></span><button class="sec" data-a="nojoin" data-i="${esc(j.id)}">Yo‘q</button>${t ? `<button class="sec yes" data-a="join" data-i="${esc(j.id)}">Ha</button>` : ''}</div></li>`; }).join('')}</ul></section>` : '';
 const views = {
@@ -104,7 +107,7 @@ const views = {
   pay(g) {
     if (!boss(g)) return views.my(g);
     const ds = debts(g), cs = claimsOf(g), me = mine(g);
-    const head = joinCards(g) + (cs.length ? `<section class="debt ask"><p>Tasdiqlang: pulni oldingizmi?</p><ul>${cs.map(c => `<li><div class="row"><span><strong>${esc(who(g, c.m))}</strong><span class="mut">${som(rest(g, c.r, c.m))} so‘m, ${c.h === 'karta' ? 'karta' : 'naqd'}${c.r < g.round ? ', ' + fmt(due(g, c.r)) : ''}</span></span><button class="sec" data-a="deny" data-i="${c.r}|${c.m}">Yo‘q</button><button class="sec yes" data-a="ok" data-i="${c.r}|${c.m}">Ha</button></div></li>`).join('')}</ul></section>` : '')
+    const head = joinCards(g) + bellCard() + (cs.length ? `<section class="debt ask"><p>Tasdiqlang: pulni oldingizmi?</p><ul>${cs.map(c => `<li><div class="row"><span><strong>${esc(who(g, c.m))}</strong><span class="mut">${som(rest(g, c.r, c.m))} so‘m, ${c.h === 'karta' ? 'karta' : 'naqd'}${c.r < g.round ? ', ' + fmt(due(g, c.r)) : ''}</span></span><button class="sec" data-a="deny" data-i="${c.r}|${c.m}">Yo‘q</button><button class="sec yes" data-a="ok" data-i="${c.r}|${c.m}">Ha</button></div></li>`).join('')}</ul></section>` : '')
       + (ds.length ? `<section class="debt"><p>Oldingi navbatlardan qarz</p><ul>${ds.map(({ i, id, q }) => `<li><div class="row"><span><strong>${esc(who(g, id))}</strong><span class="mut">${fmt(due(g, i))}, ${som(q)} so‘m</span></span><button class="sec" data-a="debt" data-i="${i}|${id}">Berdi</button><button class="more" data-a="part" data-i="${i}|${id}" aria-label="${esc(who(g, id))}: bo‘lib berish">⋯</button></div></li>`).join('')}</ul></section>` : '');
     if (over(g)) return head + `<h2>Gap tugadi</h2><p class="mut">Hamma navbatini oldi. Shu odamlar bilan yana boshlash mumkin.</p><div class="act"><button class="pri" data-a="again">Yangi davra boshlash</button><button class="sec" data-a="report">Guruhga hisobot</button></div>`;
     const i = g.round, l = left(g, i), alone = g.people.length < 2;
@@ -121,7 +124,7 @@ const views = {
     const st = over(g) ? '<h2>Gap tugadi</h2>' : k === i && !g.self ? '<h2>Bu safar pulni siz olasiz</h2>' : has(g, i, id) ? `<h2>Bu safar berdingiz</h2><p class="mut">${fmt(day(p.d))}, ${p.h}. Boshliq tasdiqlagan.</p>`
       : c ? `<h2>Boshliq tasdiqlashi kutilyapti</h2><p class="mut">Siz ${fmt(day(c.d))} kuni “berdim” deb belgiladingiz, ${c.h === 'karta' ? 'karta' : 'naqd'}.</p><div class="act"><button class="sec" data-a="unclaim" data-i="${i}|${id}">Bekor qilish</button></div>`
         : `<h2>Bu safar ${som(rest(g, i, id))} so‘m berasiz</h2><p class="mut">${p ? `${som(p.a)} so‘m bergansiz. ` : ''}Muddat: ${when(g)}.</p><div class="two" style="margin-top:12px"><label class="rad"><input type="radio" name="how" value="naqd" checked>Naqd</label><label class="rad"><input type="radio" name="how" value="karta">Karta</label></div><div class="act"><button class="pri" data-a="claim" data-i="${i}|${id}">Men berdim</button></div>`;
-    return waitCards() + `<section class="mine" style="margin-top:0"><span>${k < i ? 'Navbatingizni olgansiz' : 'Sizning navbatingiz'}</span><b>${fmt(d)}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}</b><span>${som(pot(g))} so‘m. Shu paytgacha ${som(tot)} so‘m bergansiz.</span></section>
+    return waitCards() + bellCard() + `<section class="mine" style="margin-top:0"><span>${k < i ? 'Navbatingizni olgansiz' : 'Sizning navbatingiz'}</span><b>${fmt(d)}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}</b><span>${som(pot(g))} so‘m. Shu paytgacha ${som(tot)} so‘m bergansiz.</span></section>
     <section style="margin-top:22px">${st}</section>
     ${ds.length ? `<section class="debt" style="margin-top:22px"><p>Qarzingiz bor</p><ul>${ds.map(x => `<li><div class="row"><span><strong>${som(x.q)} so‘m</strong><span class="mut">${fmt(due(g, x.i))} navbatidan</span></span>${claim(g, x.i, id) ? '<span class="tag">kutilyapti</span>' : `<button class="sec" data-a="claim" data-i="${x.i}|${id}">Men berdim</button>`}</div></li>`).join('')}</ul></section>` : ''}`;
   },
@@ -207,7 +210,7 @@ const act = {
   next: nextRound,
   remind() { const g = G(); share('Guruhga eslatma', 'Kerak bo‘lsa, matnni o‘zgartiring.', link(g), reminder(g)); },
   report() { const g = G(); share('Guruhga hisobot', 'Telegram guruhiga yuboring.', link(g), report(g)); },
-  async copy() { const t = $('#rtext') || $('#ilink'); try { await navigator.clipboard.writeText(t.value); shut(); toast('Nusxa olindi'); } catch { t.focus(); t.select(); toast('Matn belgilandi, ustiga bosib nusxa oling'); } },
+  async copy() { const t = $('#rtext') || $('#ilink'); try { T ? T.nusxa(t.value) : await navigator.clipboard.writeText(t.value); shut(); toast('Nusxa olindi'); } catch { t.focus(); t.select(); toast('Matn belgilandi, ustiga bosib nusxa oling'); } },
   lots() { change('Qur’a tashlandi', (x, f = firstFree(G())) => { x.order = [...x.order.slice(0, f), ...shuffle(x.order.slice(f))]; }); },
   mv(v) { const [k, d] = v.split('|').map(Number); change('Navbat almashdi', ({ order: o }) => { [o[k], o[k + d]] = [o[k + d], o[k]]; }); },
   invite() { const g = G(), u = link(g); open(`<h2>A’zolarni chaqirish</h2><p>Bu havolani faqat gap a’zolariga yuboring. Kirgan odamni baribir o‘zingiz tasdiqlaysiz.</p><input id="ilink" aria-label="Taklif havolasi" readonly value="${esc(u)}"><div class="act"><a class="pri" href="${esc(tg(u, `«${g.name}» gapimiz hisobi endi shu yerda. Havolani oching, ro‘yxatdan o‘ting va ismingizni tanlang.`))}" target="_blank" rel="noopener">Telegramda yuborish</a><button class="sec" data-a="copy">Nusxa olish</button><button class="sec" data-a="rotate">Eskisini bekor qilib, yangi havola olish</button>${X}</div>`); },
@@ -221,7 +224,7 @@ const act = {
   unlinkq(id) { ask('Telefonini uzasizmi?', `${esc(who(G(), id))} bu gapni o‘z telefonida ko‘rmay qoladi. Ismi va to‘lovlari ro‘yxatda qoladi, keyin havola orqali qayta qo‘shilishi mumkin.`, 'unlink', id, 'Uzish'); },
   unlink(id) { shut(); change('Telefoni uzildi', x => { for (const u in x.uids) if (x.uids[u] === id && u !== x.owner) { delete x.uids[u]; x.people = x.people.filter(p => p !== u); } }, {}, false); },
   drop(id) { const n = who(G(), id); shut(); change(`${n} chiqarildi`, x => { x.members = x.members.filter(m => m.id !== id); x.order = x.order.filter(o => o !== id); }); },
-  menu() { const c = G(); open(`<h2>Gaplarim</h2><ul>${gaps.map(g => `<li><button class="row" data-a="pick" data-i="${g.id}"><span><strong>${esc(g.name)}</strong><span class="mut">${g.members.length} kishi, ${PER[g.period]} ${som(g.amount)} so‘m${boss(g) ? ', siz boshliq' : ''}</span></span>${g === c ? '<span class="tag now">ochiq</span>' : ''}</button></li>`).join('')}</ul><div class="act"><button class="pri" data-a="new">Yangi gap ochish</button><button class="sec" data-a="code">Havola bilan qo‘shilish</button>${boss(c) ? '<button class="sec" data-a="set">Ochiq gap sozlamalari</button>' : ''}<button class="sec" data-a="out">Chiqish</button>${X}</div><p class="mut note">${esc(U.name)}, ${esc(phoneOf(U.id))}</p>`); },
+  menu() { const c = G(); open(`<h2>Gaplarim</h2><ul>${gaps.map(g => `<li><button class="row" data-a="pick" data-i="${g.id}"><span><strong>${esc(g.name)}</strong><span class="mut">${g.members.length} kishi, ${PER[g.period]} ${som(g.amount)} so‘m${boss(g) ? ', siz boshliq' : ''}</span></span>${g === c ? '<span class="tag now">ochiq</span>' : ''}</button></li>`).join('')}</ul><div class="act"><button class="pri" data-a="new">Yangi gap ochish</button><button class="sec" data-a="code">Havola bilan qo‘shilish</button>${boss(c) ? '<button class="sec" data-a="set">Ochiq gap sozlamalari</button>' : ''}${T ? `<button class="sec" data-a="bell" data-i="${T.eslatmaBor() ? 'off' : ''}">${T.eslatmaBor() ? 'Eslatmani o‘chirish' : 'Eslatmani yoqish'}</button>` : ''}<button class="sec" data-a="out">Chiqish</button>${X}</div><p class="mut note">${esc(U.name)}, ${esc(phoneOf(U.id))}</p>`); },
   pick(id) { active = id; mem.set('gap-active', id); tab = 'pay'; shut(); follow(); draw(); },
   code() { open(`<form id="cf"><h2>Havola bilan qo‘shilish</h2><label>Boshliq yuborgan havola<input id="c-link" autocomplete="off" placeholder="https://…"></label><p class="err" id="cerr" role="alert"></p><div class="act"><button class="pri">Davom etish</button>${X}</div></form>`); $('#c-link').focus(); },
   new() {
@@ -236,7 +239,9 @@ const act = {
   del() { const g = G(); shut(); store.deleteGap(g.id, g.code).then(() => toast('Gap o‘chirildi')).catch(oops); },
   again() { const g = G(); if (debts(g).length) return toast('Avval eski qarzlarni yoping'); ask('Yangi davra boshlansinmi?', 'Shu odamlar va shu navbat bilan qaytadan boshlanadi. Eski to‘lovlar ro‘yxati tozalanadi, kerak bo‘lsa avval hisobotni saqlab oling.', 'again2', '', 'Boshlash'); },
   again2() { shut(); change('Yangi davra boshlandi', x => { x.start = iso(due(x, x.order.length)); x.round = 0; x.paid = {}; }); },
-  async out() { shut(); await store.leave(); location.reload(); },
+  bell(off) { shut(); T.eslatma(off !== 'off'); },
+  nobell() { mem.set('gap-bell', '1'); draw(); },
+  async out() { shut(); T?.reja('[]'); await store.leave(); location.reload(); },
   undo() { const f = undo; undo = null; $('#toast').hidden = true; f?.(); },
   shut
 };
@@ -277,24 +282,45 @@ const forms = {
 };
 document.addEventListener('submit', e => { e.preventDefault(); forms[e.target.id]?.(e.target); });
 
+// ---- APK: eslatma, orqaga tugmasi, havola
+let planned = '';
+const plan = () => {
+  if (!T || !gaps) return;
+  const out = [], now = Date.now(), add = (d, h, t, x) => { const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h).getTime(); if (at > now) out.push({ t: at, s: t, m: x }); };
+  for (const g of gaps) {
+    const id = mine(g), b = boss(g), n = `«${g.name}»`;
+    for (let i = g.round; i < Math.min(g.order.length, g.round + 3); i++) {
+      const d = due(g, i), rec = id && g.order[i] === id, owes = id && payers(g, i).includes(id) && !has(g, i, id) && !claim(g, i, id);
+      if (rec) add(addD(d, -1), 19, 'Ertaga navbat sizniki', `${n} gapida pulni siz olasiz.`);
+      else if (owes) add(addD(d, -1), 19, 'Ertaga gap kuni', `${n} uchun pulni tayyorlab qo‘ying.`);
+      if (b) add(d, 9, 'Bugun gap kuni', `${n}: kim bermaganini ko‘ring.`); else if (owes) add(d, 9, 'Bugun gap kuni', `${n} uchun pul berishni unutmang.`);
+    }
+  }
+  const j = JSON.stringify(out.sort((a, b) => a.t - b.t).slice(0, 60)); if (j !== planned) { planned = j; T.reja(j); }
+};
+window.eslatmaHolat = (on, msg) => { if (on) mem.set('gap-bell', '1'); planned = ''; plan(); draw(); toast(msg || (on ? 'Eslatma yoqildi' : 'Eslatma o‘chirildi')); };
+window.ortga = () => { if (dlg.open) { shut(); return true; } if (U && G() && tab !== 'pay') { act.tab('pay'); return true; } return false; };
+window.taklif = k => { if (!/^[a-z0-9]{16}$/.test(k || '')) return; mem.set('gap-inv', k); if (U && gaps) openInvite(k); else { mode = 'up'; authView(); } };
+
 // ---- ishga tushirish
 let pendingName = '';
 const authView = () => {
   const up = mode === 'up', inv = mem.get('gap-inv');
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === mode));
   $('#l-name').hidden = !up; $('#l-forgot').hidden = up; $('#a-go').textContent = up ? 'Ro‘yxatdan o‘tish' : 'Kirish'; $('#a-pass').autocomplete = up ? 'new-password' : 'current-password'; $('#aerr').textContent = '';
+  $('#l-app').hidden = !(inv && !T && /Android/.test(navigator.userAgent)); if (inv) $('#a-app').href = `intent://k/${inv}#Intent;scheme=gapdaftari;end`;
   if (inv) $('#ahint').textContent = 'Sizni gapga taklif qilishdi. Davom etish uchun kiring yoki ro‘yxatdan o‘ting.';
 };
 const follow = () => { // ochiq gapning belgi va so'rovlarini kuzatish
   const g = G(), want = g ? g.id + boss(g) : ''; if (want === subFor) return;
   subs.forEach(f => f()); subs = []; subFor = want; joins = []; if (!g) return;
-  subs.push(store.watchClaims(g.id, c => { claims[g.id] = c; draw(); }, e => console.error(e)));
+  subs.push(store.watchClaims(g.id, c => { claims[g.id] = c; draw(); plan(); }, e => console.error(e)));
   if (boss(g)) subs.push(store.watchJoins(g.id, j => { joins = j; draw(); }, e => console.error(e)));
 };
 const takeHash = () => { const m = location.hash.match(/^#k=([a-z0-9]{16})$/i); if (!m) return; mem.set('gap-inv', m[1]); history.replaceState(null, '', location.pathname); if (U && gaps) openInvite(m[1]); else { mode = 'up'; authView(); } };
 addEventListener('hashchange', takeHash);
 const net = () => { $('#off').hidden = navigator.onLine; }; addEventListener('online', net); addEventListener('offline', net); net();
-$('#aring').innerHTML = blank(4); authView(); takeHash();
+$('#aring').innerHTML = blank(4); authView(); takeHash(); if (T) window.taklif(T.taklif());
 
 store.onUser(u => {
   $('#boot').hidden = true; $('#auth').hidden = !!u; $('.app').hidden = !u;
@@ -303,7 +329,7 @@ store.onUser(u => {
   try { setWaits((JSON.parse(mem.get('gap-waits-' + U.id)) || []).filter(w => okId(w.gid))); } catch { waits = []; }
   let first = true;
   store.watchGaps(list => {
-    gaps = list.map(clean).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name)); follow(); draw();
+    gaps = list.map(clean).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name)); follow(); draw(); plan();
     if (first) { first = false; const c = mem.get('gap-inv'); if (c) openInvite(c); }
   }, e => { console.error(e); gaps ||= []; draw(); toast(e?.code === 'permission-denied' ? 'Baza ruxsat bermadi. Firestore qoidalari qo‘yilmagan bo‘lishi mumkin.' : 'Ma’lumot yuklanmadi. Sahifani yangilang.'); });
 });

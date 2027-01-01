@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div id="boot" style="display:grid;place-items:center;height:100%;background:#a8123e;color:#fff;font-weight:700;text-align:center;padding:24px">Gap daftari ochilmoqda…</div>
@@ -25,6 +25,7 @@
     <label id="l-name">Ismingiz<input id="a-name" maxlength="30" autocomplete="name"></label>
     <label>Telefon raqamingiz<input id="a-phone" type="tel" inputmode="tel" autocomplete="username" maxlength="20" value="+998 "></label>
     <div class="pw"><label>Parol<input id="a-pass" type="password" minlength="6" maxlength="60" autocomplete="current-password"></label><button type="button" data-a="eye">Ko‘rsatish</button></div>
+    <p id="l-app" hidden><a class="lnk" id="a-app" href="#">Ilova o‘rnatilgan bo‘lsa, ilovada oching</a></p>
     <p class="err" id="aerr" role="alert"></p>
     <div class="act"><button class="pri" id="a-go">Kirish</button></div>
     <p id="l-forgot"><button type="button" class="lnk" data-a="forgot">Parolni unutdingizmi?</button></p>
@@ -49,6 +50,6 @@
 
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden><span></span><button data-a="undo">Qaytarish</button></div>
-<script src="app.js?v=1" type="module"></script>
+<script src="app.js?v=2" type="module"></script>
 </body>
 </html>

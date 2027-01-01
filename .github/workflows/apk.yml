@@ -1,0 +1,21 @@
+name: APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '*.js', '*.html', '*.css', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          git clone -q "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" r
+          cd r && git checkout -q "$GITHUB_SHA" && bash android/yigish.sh

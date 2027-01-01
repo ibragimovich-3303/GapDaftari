@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="anor">#A8123E</color>
+    <style name="Asos" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Ilova" parent="Asos">
+        <item name="android:windowBackground">@color/anor</item>
+        <item name="android:colorAccent">#A8123E</item>
+        <item name="android:statusBarColor">@color/anor</item>
+        <item name="android:navigationBarColor">@color/anor</item>
+    </style>
+</resources>
